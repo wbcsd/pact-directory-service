@@ -359,6 +359,30 @@ router.put('/directory/node-connections/:id/credentials', authenticate, context(
   );
 }));
 
+// Debug tool: call the PACT API of a connection's target node
+router.post('/directory/node-connections/:id/debug/authenticate', authenticate, context(async (req) => {
+  return req.services.debug.authenticate(
+    req.context,
+    parseInt(req.params.id as string),
+  );
+}));
+
+router.post('/directory/node-connections/:id/debug/footprints', authenticate, context(async (req) => {
+  return req.services.debug.listFootprints(
+    req.context,
+    parseInt(req.params.id as string),
+    req.body
+  );
+}));
+
+router.post('/directory/node-connections/:id/debug/events', authenticate, context(async (req) => {
+  return req.services.debug.sendRequestCreated(
+    req.context,
+    parseInt(req.params.id as string),
+    req.body
+  );
+}));
+
 /////////////////// Footprints (Product Footprints)
 
 // Import multiple footprints for a node

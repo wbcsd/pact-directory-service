@@ -42,6 +42,7 @@ import NodeLink from "../components/NodeLink";
 import ConnectionCredentialsDialog from "../components/ConnectionCredentialsDialog";
 import EditConnectionCredentialsDialog from "../components/EditConnectionCredentialsDialog";
 import DeleteNodeDialogs from "../components/DeleteNodeDialogs";
+import DebugPanel from "../components/DebugPanel";
 import PcfLevelBadge from "../components/PcfLevelBadge";
 import {
   NodeData,
@@ -865,6 +866,18 @@ const NodeDashboardPage: React.FC = () => {
               }
             />
           </section>
+
+          {nodeData?.type === "external" && (
+            <>
+              <Separator size="4" my="4" />
+
+              {/* Debug Section */}
+              <section className="node-dashboard-section">
+                <Heading size="4" mb="3">Debug</Heading>
+                <DebugPanel nodeId={nodeData.id} />
+              </section>
+            </>
+          )}
 
       {/* Slide-over panels */}
       <SlideOverPanel

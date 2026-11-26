@@ -8,6 +8,7 @@ import { UserService } from './user-service';
 import { ConnectionService } from './connection-service';
 import { NodeService } from './node-service';
 import { NodeConnectionService } from './node-connection-service';
+import { DebugService } from './debug-service';
 import { InternalNodePactService } from './internal-node-pact-service';
 import { InternalNodeAuthService } from './internal-node-auth-service';
 import { ActivityLogService } from './activity-log-service';
@@ -23,6 +24,7 @@ export { OrganizationService } from './organization-service';
 export { ConnectionService } from './connection-service';
 export { NodeService } from './node-service';
 export { NodeConnectionService } from './node-connection-service';
+export { DebugService } from './debug-service';
 export { InternalNodePactService } from './internal-node-pact-service';
 export { InternalNodeAuthService } from './internal-node-auth-service';
 export { ActivityLogService } from './activity-log-service';
@@ -39,6 +41,7 @@ export interface Services {
   connection: ConnectionService;
   node: NodeService;
   nodeConnection: NodeConnectionService;
+  debug: DebugService;
   internalNodePact: InternalNodePactService;
   internalNodeAuth: InternalNodeAuthService;
   activityLog: ActivityLogService;
@@ -56,6 +59,7 @@ export class ServiceContainer implements Services {
   testRun: TestRunService;
   node: NodeService;
   nodeConnection: NodeConnectionService;
+  debug: DebugService;
   internalNodePact: InternalNodePactService;
   internalNodeAuth: InternalNodeAuthService;
   activityLog: ActivityLogService;
@@ -77,6 +81,7 @@ export class ServiceContainer implements Services {
       this.email,
       config.DIRECTORY_API
     );
+    this.debug = new DebugService(db, this.node, config.DIRECTORY_API);
     this.internalNodePact = new InternalNodePactService(db);
     this.internalNodeAuth = new InternalNodeAuthService(this.node, this.nodeConnection);
     this.activityLog = new ActivityLogService(db);
