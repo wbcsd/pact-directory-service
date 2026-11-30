@@ -1,11 +1,14 @@
 import { test, expect } from "./fixtures";
 import { mockProfileData } from "./mocks/data/auth";
+import { mockOrganizations } from "./mocks/data/organizations";
 import {
   mockNodeDetail,
   mockEmptyNodeListResponse,
   mockFilteredNodeListResponse,
   mockInactiveNodeDetail,
   mockExternalNodeOwnOrg,
+  mockNodes,
+  mockOtherOrgNode,
 } from "./mocks/data/nodes";
 
 test.describe("Nodes", () => {
@@ -712,3 +715,187 @@ test.describe("Access control — root", () => {
   });
 });
 
+
+// ---------------------------------------------------------------------------
+// Root versus administrator — nodes across organizations
+// ---------------------------------------------------------------------------
+
+/** The node list is driven by the all-organizations policy, the create form by the role. */
+const rootProfile = {
+  ...mockProfileData,
+  role: "root" as const,
+  policies: [...(mockProfileData.policies ?? []), "view-nodes-all-organizations"],
+};
+
+const ownOrganization = mockOrganizations.find((o) => o.id === mockProfileData.organizationId)!;
+const otherOrganization = mockOrganizations.find((o) => o.id !== mockProfileData.organizationId)!;
+
+/** The Organization select of the create form, located through its field rather than by position. */
+const organizationSelect = (panel: import("@playwright/test").Locator) =>
+  panel.locator(".form-field", { hasText: /^Organization/ }).getByRole("combobox");
+
+/** Records "METHOD /path" for every API request the page makes. */
+function recordApiRequests(page: import("@playwright/test").Page) {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    const index = pathname.indexOf("/directory/");
+    if (index >= 0) requests.push(`${request.method()} ${pathname.slice(index)}`);
+  });
+  return requests;
+}
+
+test.describe("Nodes — root user across organizations", () => {
+  test("list shows nodes from all organizations with an Organization column", async ({
+    authenticatedPage: page,
+    setupMocks,
+  }) => {
+    await setupMocks({ getMe: rootProfile });
+    const requests = recordApiRequests(page);
+    await page.goto("/nodes");
+
+    await expect(page.getByRole("columnheader", { name: "Organization" })).toBeVisible();
+
+    // Nodes of both organizations are listed ...
+    for (const node of [...mockNodes, mockOtherOrgNode]) {
+      await expect(page.getByText(node.name)).toBeVisible();
+    }
+    // ... each with the organization it belongs to
+    await expect(page.getByRole("cell", { name: ownOrganization.organizationName })).toHaveCount(mockNodes.length);
+    await expect(page.getByRole("cell", { name: otherOrganization.organizationName })).toHaveCount(1);
+
+    // The list comes from the cross-organization endpoint, not from a single organization
+    expect(requests).toContain("GET /directory/nodes");
+    expect(requests.some((r) => /^GET \/directory\/organizations\/\d+\/nodes$/.test(r))).toBe(false);
+  });
+
+  test("the create form offers every organization, with the user's own preselected", async ({
+    authenticatedPage: page,
+    setupMocks,
+  }) => {
+    await setupMocks({ getMe: rootProfile });
+    await page.goto("/nodes");
+    await page.getByRole("button", { name: /add node/i }).click();
+
+    const panel = page.getByRole("dialog");
+    await expect(panel.getByText(/^Organization/)).toBeVisible();
+
+    // Organization and Node Type
+    await expect(panel.getByRole("combobox")).toHaveCount(2);
+    await expect(organizationSelect(panel)).toContainText(ownOrganization.organizationName);
+
+    await organizationSelect(panel).click();
+    for (const organization of mockOrganizations) {
+      await expect(page.getByRole("option", { name: organization.organizationName })).toBeVisible();
+    }
+  });
+
+  test("creating a node for another organization creates it there", async ({
+    authenticatedPage: page,
+    setupMocks,
+  }) => {
+    await setupMocks({ getMe: rootProfile });
+    const requests = recordApiRequests(page);
+    await page.goto("/nodes");
+    await page.getByRole("button", { name: /add node/i }).click();
+
+    const panel = page.getByRole("dialog");
+    await expect(panel.getByRole("combobox")).toHaveCount(2);
+
+    await organizationSelect(panel).click();
+    await page.getByRole("option", { name: otherOrganization.organizationName }).click();
+    await panel.getByPlaceholder("Enter node name").fill("Cross Org Node");
+
+    const created = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname.endsWith(`/directory/organizations/${otherOrganization.id}/nodes`)
+    );
+    await panel.getByRole("button", { name: /create node/i }).click();
+
+    const request = await created;
+    expect(request.postDataJSON()).toMatchObject({ name: "Cross Org Node", type: "internal" });
+
+    // Nothing was created in the user's own organization
+    expect(
+      requests.filter((r) => r.startsWith("POST ") && r.endsWith("/nodes"))
+    ).not.toContain(`POST /directory/organizations/${ownOrganization.id}/nodes`);
+
+    await expect(page.getByPlaceholder("Enter node name")).not.toBeVisible({ timeout: 5000 });
+  });
+
+  test("creating a node without changing the organization creates it in the user's own organization", async ({
+    authenticatedPage: page,
+    setupMocks,
+  }) => {
+    await setupMocks({ getMe: rootProfile });
+    await page.goto("/nodes");
+    await page.getByRole("button", { name: /add node/i }).click();
+
+    const panel = page.getByRole("dialog");
+    await expect(panel.getByRole("combobox")).toHaveCount(2);
+    await panel.getByPlaceholder("Enter node name").fill("Own Org Node");
+
+    const created = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname.endsWith(`/directory/organizations/${ownOrganization.id}/nodes`)
+    );
+    await panel.getByRole("button", { name: /create node/i }).click();
+    await created;
+  });
+});
+
+test.describe("Nodes — administrator within their own organization", () => {
+  test("list is limited to their organization and has no Organization column", async ({
+    authenticatedPage: page,
+  }) => {
+    const requests = recordApiRequests(page);
+    await page.goto("/nodes");
+
+    for (const node of mockNodes) {
+      await expect(page.getByText(node.name)).toBeVisible();
+    }
+    await expect(page.getByText(mockOtherOrgNode.name)).not.toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Organization" })).toHaveCount(0);
+    await expect(page.getByRole("columnheader", { name: "Node Name" })).toBeVisible();
+
+    // Only their own organization's endpoint is used, never the cross-organization one
+    expect(requests).toContain(`GET /directory/organizations/${ownOrganization.id}/nodes`);
+    expect(requests).not.toContain("GET /directory/nodes");
+  });
+
+  test("the create form has no organization dropdown", async ({
+    authenticatedPage: page,
+  }) => {
+    const requests = recordApiRequests(page);
+    await page.goto("/nodes");
+    await page.getByRole("button", { name: /add node/i }).click();
+
+    const panel = page.getByRole("dialog");
+    await expect(panel.getByPlaceholder("Enter node name")).toBeVisible();
+
+    // Only the Node Type select; no Organization field, and the organizations are never loaded
+    await expect(panel.getByRole("combobox")).toHaveCount(1);
+    await expect(panel.getByText(/^Organization/)).toHaveCount(0);
+    expect(requests).not.toContain("GET /directory/organizations");
+  });
+
+  test("a created node belongs to their own organization", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/nodes");
+    await page.getByRole("button", { name: /add node/i }).click();
+
+    const panel = page.getByRole("dialog");
+    await panel.getByPlaceholder("Enter node name").fill("Admin Node");
+
+    const created = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname.endsWith(`/directory/organizations/${ownOrganization.id}/nodes`)
+    );
+    await panel.getByRole("button", { name: /create node/i }).click();
+    await created;
+  });
+});
