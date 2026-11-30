@@ -124,7 +124,7 @@ const NodeForm: React.FC<NodeFormProps> = ({ nodeId, onSaved, onCancel }) => {
       const response = await fetchWithAuth("/organizations");
       if (response!.ok) {
         const result = await response!.json();
-        const orgs: Organization[] = result.data || [];
+        const orgs = (result.data || []) as Organization[];
         setOrganizations(orgs);
         if (orgs.length > 0 && !formData.organizationId) {
           const currentOrgId = profileData?.organizationId;
