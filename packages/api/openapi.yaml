@@ -346,6 +346,23 @@ components:
         clientId: { type: string }
         clientSecret: { type: string }
       required: [connectionId, clientId, clientSecret]
+    DebugResult:
+      type: object
+      required: [ok, durationMs]
+      properties:
+        ok: { type: boolean }
+        durationMs: { type: integer }
+        request:
+          type: object
+          nullable: true
+          description: The last request sent to the target node, with credentials masked
+          properties:
+            method: { type: string }
+            url: { type: string }
+            headers: { type: object, additionalProperties: { type: string } }
+            body: {}
+        result: { description: Present when ok is true }
+        error: { type: string, description: Present when ok is false }
     ConnectionCredentialsInfo:
       type: object
       properties:
@@ -1437,6 +1454,100 @@ paths:
       responses:
         "204":
           description: Connection removed successfully
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /directory/node-connections/{id}/debug/authenticate:
+    post:
+      summary: Get an access token for the target node
+      description: >
+        Debug tool. Calls the PACT API of the connection's target node using the
+        connection's stored credentials. An upstream failure is reported in the body
+        (`ok: false`) rather than as an HTTP error.
+      tags: [Nodes]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+          description: Connection ID (must be accepted, with credentials)
+      responses:
+        "200":
+          description: Outcome of the call to the target node
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebugResult" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /directory/node-connections/{id}/debug/footprints:
+    post:
+      summary: List footprints on the target node
+      description: >
+        Debug tool. Calls the PACT API of the connection's target node using the
+        connection's stored credentials. An upstream failure is reported in the body
+        (`ok: false`) rather than as an HTTP error.
+      tags: [Nodes]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+          description: Connection ID (must be accepted, with credentials)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filters:
+                  type: object
+                  description: Footprint filters (productId, companyId, geography, classification as arrays; status, validOn, validAfter, validBefore as strings)
+                  additionalProperties: true
+                limit: { type: integer, minimum: 1 }
+                offset: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Outcome of the call to the target node
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebugResult" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /directory/node-connections/{id}/debug/events:
+    post:
+      summary: Send a RequestCreated event to the target node
+      description: >
+        Debug tool. Calls the PACT API of the connection's target node using the
+        connection's stored credentials. An upstream failure is reported in the body
+        (`ok: false`) rather than as an HTTP error.
+      tags: [Nodes]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+          description: Connection ID (must be accepted, with credentials)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filters:
+                  type: object
+                  description: Footprint filters (productId, companyId, geography, classification as arrays; status, validOn, validAfter, validBefore as strings)
+                  additionalProperties: true
+      responses:
+        "200":
+          description: Outcome of the call to the target node
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebugResult" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
