@@ -2285,14 +2285,11 @@ export const schema: Schema = {
                     "description": "Filter by validity before date"
                   },
                   "status": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "Active",
-                        "Deprecated"
-                      ]
-                    },
+                    "type": "string",
+                    "enum": [
+                      "Active",
+                      "Deprecated"
+                    ],
                     "description": "Filter by status"
                   },
                   "comment": {
@@ -4891,14 +4888,11 @@ export const schema: Schema = {
                     "description": "Filter by validity before date"
                   },
                   "status": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "Active",
-                        "Deprecated"
-                      ]
-                    },
+                    "type": "string",
+                    "enum": [
+                      "Active",
+                      "Deprecated"
+                    ],
                     "description": "Filter by status"
                   },
                   "comment": {
@@ -7426,14 +7420,11 @@ export const schema: Schema = {
                     "description": "Filter by validity before date"
                   },
                   "status": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "Active",
-                        "Deprecated"
-                      ]
-                    },
+                    "type": "string",
+                    "enum": [
+                      "Active",
+                      "Deprecated"
+                    ],
                     "description": "Filter by status"
                   },
                   "comment": {
@@ -8464,14 +8455,11 @@ export const schema: Schema = {
                 "description": "Filter by validity before date"
               },
               "status": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "Active",
-                    "Deprecated"
-                  ]
-                },
+                "type": "string",
+                "enum": [
+                  "Active",
+                  "Deprecated"
+                ],
                 "description": "Filter by status"
               },
               "comment": {
@@ -10079,14 +10067,11 @@ export const schema: Schema = {
                     "description": "Filter by validity before date"
                   },
                   "status": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "Active",
-                        "Deprecated"
-                      ]
-                    },
+                    "type": "string",
+                    "enum": [
+                      "Active",
+                      "Deprecated"
+                    ],
                     "description": "Filter by status"
                   },
                   "comment": {
@@ -13373,14 +13358,11 @@ export const schema: Schema = {
                     "description": "Filter by validity before date"
                   },
                   "status": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "Active",
-                        "Deprecated"
-                      ]
-                    },
+                    "type": "string",
+                    "enum": [
+                      "Active",
+                      "Deprecated"
+                    ],
                     "description": "Filter by status"
                   },
                   "comment": {
@@ -16003,14 +15985,11 @@ export const schema: Schema = {
                     "description": "Filter by validity before date"
                   },
                   "status": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "Active",
-                        "Deprecated"
-                      ]
-                    },
+                    "type": "string",
+                    "enum": [
+                      "Active",
+                      "Deprecated"
+                    ],
                     "description": "Filter by status"
                   },
                   "comment": {
@@ -18606,14 +18585,11 @@ export const schema: Schema = {
                     "description": "Filter by validity before date"
                   },
                   "status": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "Active",
-                        "Deprecated"
-                      ]
-                    },
+                    "type": "string",
+                    "enum": [
+                      "Active",
+                      "Deprecated"
+                    ],
                     "description": "Filter by status"
                   },
                   "comment": {
