@@ -1,6 +1,6 @@
 {
   "name": "@wbcsd/pact-data-model",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TypeScript data model and validation schemas for the PACT Data Exchange Protocol",
   "license": "MIT",
   "author": "WBCSD PACT",
@@ -18,19 +18,19 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
-    ".": { "require": "./dist/index.js", "types": "./dist/index.d.ts" },
-    "./common": { "require": "./dist/common/validate.js", "types": "./dist/common/validate.d.ts" },
-    "./common/*": { "require": "./dist/common/*.js", "types": "./dist/common/*.d.ts" },
-    "./v2_0": { "require": "./dist/v2_0/index.js", "types": "./dist/v2_0/index.d.ts" },
-    "./v2_0/*": { "require": "./dist/v2_0/*.js", "types": "./dist/v2_0/*.d.ts" },
-    "./v2_1": { "require": "./dist/v2_1/index.js", "types": "./dist/v2_1/index.d.ts" },
-    "./v2_1/*": { "require": "./dist/v2_1/*.js", "types": "./dist/v2_1/*.d.ts" },
-    "./v2_2": { "require": "./dist/v2_2/index.js", "types": "./dist/v2_2/index.d.ts" },
-    "./v2_2/*": { "require": "./dist/v2_2/*.js", "types": "./dist/v2_2/*.d.ts" },
-    "./v2_3": { "require": "./dist/v2_3/index.js", "types": "./dist/v2_3/index.d.ts" },
-    "./v2_3/*": { "require": "./dist/v2_3/*.js", "types": "./dist/v2_3/*.d.ts" },
-    "./v3_0": { "require": "./dist/v3_0/index.js", "types": "./dist/v3_0/index.d.ts" },
-    "./v3_0/*": { "require": "./dist/v3_0/*.js", "types": "./dist/v3_0/*.d.ts" }  
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./common": { "types": "./dist/common/validate.d.ts", "default": "./dist/common/validate.js" },
+    "./common/*": { "types": "./dist/common/*.d.ts", "default": "./dist/common/*.js" },
+    "./v2_0": { "types": "./dist/v2_0/index.d.ts", "default": "./dist/v2_0/index.js" },
+    "./v2_0/*": { "types": "./dist/v2_0/*.d.ts", "default": "./dist/v2_0/*.js" },
+    "./v2_1": { "types": "./dist/v2_1/index.d.ts", "default": "./dist/v2_1/index.js" },
+    "./v2_1/*": { "types": "./dist/v2_1/*.d.ts", "default": "./dist/v2_1/*.js" },
+    "./v2_2": { "types": "./dist/v2_2/index.d.ts", "default": "./dist/v2_2/index.js" },
+    "./v2_2/*": { "types": "./dist/v2_2/*.d.ts", "default": "./dist/v2_2/*.js" },
+    "./v2_3": { "types": "./dist/v2_3/index.d.ts", "default": "./dist/v2_3/index.js" },
+    "./v2_3/*": { "types": "./dist/v2_3/*.d.ts", "default": "./dist/v2_3/*.js" },
+    "./v3_0": { "types": "./dist/v3_0/index.d.ts", "default": "./dist/v3_0/index.js" },
+    "./v3_0/*": { "types": "./dist/v3_0/*.d.ts", "default": "./dist/v3_0/*.js" }
   },
   "typesVersions": {
     "*": {
