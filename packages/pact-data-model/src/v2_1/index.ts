@@ -1,4 +1,5 @@
 export * from './types';
+export * from './schema';
 
 // PACT v2.x CloudEvent type identifiers.
 // These string constants are part of the data model specification, not the
