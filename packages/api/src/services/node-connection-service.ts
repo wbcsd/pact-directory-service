@@ -226,7 +226,8 @@ export class NodeConnectionService {
       );
     }
 
-    // Create the connection with pending status
+    // An external node is operated outside this directory, so nobody here can
+    // accept an invitation on its behalf: the connection is established at once.
     const connection = await this.db
       .insertInto('connections')
       .values({
@@ -235,36 +236,39 @@ export class NodeConnectionService {
         clientId: credentials.clientId,
         clientSecret: this.encryptSecret(credentials.clientSecret),
         credentialsSource: isExternalTarget ? 'external' : 'generated',
-        status: 'pending',
+        status: isExternalTarget ? 'accepted' : 'pending',
         createdAt: new Date(),
         updatedAt: new Date(),
-        expiresAt: null,
+        expiresAt: isExternalTarget
+          ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+          : null,
       })
       .returningAll()
       .executeTakeFirstOrThrow();
 
-    // Send email notification to target node's organization admins
-    const targetOrgAdmins = await this.db
-      .selectFrom('users')
-      .select(['users.email', 'users.fullName'])
-      .where('users.organizationId', '=', targetNode.organizationId)
-      .where('users.role', '=', Role.Administrator)
-      .where('users.status', '=', 'enabled')
-      .execute();
+    if (!isExternalTarget) {
+      // Notify the target node's organization admins so they can accept
+      const targetOrgAdmins = await this.db
+        .selectFrom('users')
+        .select(['users.email', 'users.fullName'])
+        .where('users.organizationId', '=', targetNode.organizationId)
+        .where('users.role', '=', Role.Administrator)
+        .where('users.status', '=', 'enabled')
+        .execute();
 
-    for (const admin of targetOrgAdmins) {
-      await this.emailService.sendConnectionRequestEmail({
-        to: admin.email,
-        name: admin.fullName,
-        organizationName: fromNode.organizationName || 'Unknown Organization',
-      });
+      for (const admin of targetOrgAdmins) {
+        await this.emailService.sendConnectionRequestEmail({
+          to: admin.email,
+          name: admin.fullName,
+          organizationName: fromNode.organizationName || 'Unknown Organization',
+        });
+      }
     }
 
-    // Log the connection invitation
     logNodeConnection(
       nodeId,
       data.targetNodeId,
-      'invitation_sent',
+      isExternalTarget ? 'connection_created' : 'invitation_sent',
       {
         connectionId: connection.id,
         fromNodeName: fromNode.name,

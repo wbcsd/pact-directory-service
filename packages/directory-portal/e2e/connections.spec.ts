@@ -4,7 +4,10 @@ import {
   mockConnectionListWithExternalResponse,
   mockMultiplePendingConnectionList,
 } from "./mocks/data/connections";
-import { mockEmptyDiscoverableNodeListResponse } from "./mocks/data/nodes";
+import {
+  mockDiscoverableNodeListWithInternalResponse,
+  mockEmptyDiscoverableNodeListResponse,
+} from "./mocks/data/nodes";
 
 test.describe("Node Connections", () => {
   // ---------------------------------------------------------------------------
@@ -271,18 +274,17 @@ test.describe("Node Connections", () => {
 
   test("cross-org invitation success message mentions the organization will be notified", async ({
     authenticatedPage: page,
+    setupMocks,
   }) => {
+    await setupMocks({ getDiscoverableNodes: mockDiscoverableNodeListWithInternalResponse });
     await page.goto("/nodes/100/create-connection");
 
-    // Open the target select and pick the external node (value = "net:200")
-    const trigger = page.getByRole("combobox").first();
-    await trigger.click();
-    // Click the External Node Gamma option
-    await page.getByRole("option", { name: /External Node Gamma/i }).click();
+    // Pick the discoverable internal node of another organization (value = "net:201")
+    await page.getByRole("combobox").first().click();
+    await page.getByRole("option", { name: /Partner Node Epsilon/i }).click();
 
-    // An external target issues its own credentials, so they must be supplied
-    await page.locator('input[name="clientId"]').fill("client-id-ext");
-    await page.locator('input[name="clientSecret"]').fill("client-secret-ext");
+    // An internal target gets directory-issued credentials, so none are asked for
+    await expect(page.locator('input[name="clientId"]')).not.toBeVisible();
 
     await page.getByRole("button", { name: "Create Invitation" }).click();
 
@@ -295,6 +297,45 @@ test.describe("Node Connections", () => {
     await expect(
       page.getByRole("button", { name: /go to/i })
     ).not.toBeVisible();
+  });
+
+  test("connection to an external node is created immediately with the supplied credentials", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/nodes/100/create-connection");
+
+    // External Node Gamma (id=200) is an external node: no invitation is sent
+    await page.getByRole("combobox").first().click();
+    await page.getByRole("option", { name: /External Node Gamma/i }).click();
+
+    // An external node cannot receive a message, so the field is hidden
+    await expect(
+      page.getByPlaceholder(/add an optional message for the target node/i)
+    ).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Create Invitation" })).not.toBeVisible();
+
+    // An external target issues its own credentials, so they must be supplied
+    await page.locator('input[name="clientId"]').fill("client-id-ext");
+    await page.locator('input[name="clientSecret"]').fill("client-secret-ext");
+
+    const createRequest = page.waitForRequest(
+      (req) => req.method() === "POST" && /\/nodes\/100\/invitations$/.test(req.url())
+    );
+    await page.getByRole("button", { name: "Create Connection" }).click();
+
+    const body = (await createRequest).postDataJSON();
+    expect(body).toMatchObject({
+      targetNodeId: 200,
+      clientId: "client-id-ext",
+      clientSecret: "client-secret-ext",
+    });
+    expect(body).not.toHaveProperty("message");
+
+    await expect(
+      page.getByText(/Connection to External Node Gamma created/i)
+    ).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/organization will be notified/i)).not.toBeVisible();
+    await expect(page.getByRole("button", { name: /go to/i })).not.toBeVisible();
   });
 });
 

@@ -251,7 +251,7 @@ describe('NodeConnectionService', () => {
       ).rejects.toThrow(BadRequestError);
     });
 
-    it('should store operator-issued credentials for an external target', async () => {
+    it('should connect immediately to an external target using operator-issued credentials', async () => {
       nodeService.get.mockResolvedValueOnce({
         id: 1,
         organizationId: 1,
@@ -286,10 +286,10 @@ describe('NodeConnectionService', () => {
         clientId: 'operator-client',
         clientSecret: Buffer.from('operator-secret').toString('base64'),
         credentialsSource: 'external',
-        status: 'pending',
+        status: 'accepted',
         createdAt: new Date(),
         updatedAt: new Date(),
-        expiresAt: null,
+        expiresAt: new Date(),
       });
 
       const result = await connectionService.createInvitation(adminUserContext, 1, {
@@ -303,8 +303,12 @@ describe('NodeConnectionService', () => {
           clientId: 'operator-client',
           clientSecret: Buffer.from('operator-secret').toString('base64'),
           credentialsSource: 'external',
+          status: 'accepted',
+          expiresAt: expect.any(Date),
         })
       );
+      expect(emailService.sendConnectionRequestEmail).not.toHaveBeenCalled();
+      expect(result.status).toBe('accepted');
       expect(result.credentialsSource).toBe('external');
       expect(result.hasCredentials).toBe(true);
       expect(result).not.toHaveProperty('clientSecret');

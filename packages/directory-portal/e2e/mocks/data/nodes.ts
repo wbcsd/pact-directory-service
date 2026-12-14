@@ -44,6 +44,21 @@ export const mockExternalNode: Node = {
   discoverable: true,
 };
 
+/** A discoverable internal node of another organization: connecting to it sends an invitation. */
+export const mockDiscoverableInternalNode: Node = {
+  id: 201,
+  organizationId: 21,
+  organizationName: "Partner Organisation",
+  name: "Partner Node Epsilon",
+  type: "internal",
+  apiUrl: "https://partner-node.example.com",
+  status: "active",
+  createdAt: "2026-03-01T00:00:00.000Z",
+  updatedAt: "2026-05-01T00:00:00.000Z",
+  connectionsCount: 0,
+  discoverable: true,
+};
+
 /** A node of "Another Organisation" (id 11), visible to root users only. */
 export const mockOtherOrgNode: Node = {
   id: 300,
@@ -87,3 +102,7 @@ export const mockFilteredNodeListResponse = makePaginated([mockNodes[0]]);
 export const mockEmptyNodeListResponse = makePaginated<Node>([]);
 export const mockDiscoverableNodeListResponse = makePaginated([mockExternalNode]);
 export const mockEmptyDiscoverableNodeListResponse = makePaginated<Node>([]);
+export const mockDiscoverableNodeListWithInternalResponse = makePaginated([
+  mockExternalNode,
+  mockDiscoverableInternalNode,
+]);

@@ -192,7 +192,7 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
         targetNodeId: formData.targetNodeId,
       };
 
-      if (formData.message && formData.message.trim()) {
+      if (formData.message && formData.message.trim() && !isExternalTarget) {
         dataToSend.message = formData.message.trim();
       }
 
@@ -217,13 +217,18 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
       } else {
         const errorResponse = await response!.json();
         setErrorMessage(
-          errorResponse.message || "Failed to create connection invitation"
+          errorResponse.message ||
+            (isExternalTarget ? "Failed to create connection" : "Failed to create connection invitation")
         );
         setStatus("error");
       }
     } catch (error) {
       setStatus("error");
-      setErrorMessage("An error occurred while creating the invitation");
+      setErrorMessage(
+        isExternalTarget
+          ? "An error occurred while creating the connection"
+          : "An error occurred while creating the invitation"
+      );
       console.error("An error occurred:", error);
       setCreating(false);
     }
@@ -280,6 +285,7 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
         <Callout.Text>
           Create a connection invitation to a node in your organization or a discoverable node on the PACT Network.
           The target node will need to accept this invitation to establish the connection and exchange credentials.
+          Connections to external nodes are created immediately, using the credentials their operator gave you.
         </Callout.Text>
       </Callout.Root>
 
@@ -428,7 +434,8 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
                 <strong>{selectedTargetNode?.name}</strong> is an external node, so it
                 issues its own credentials. Enter the client ID and secret its operator
                 gave you — they are stored on this connection and used only for requests
-                sent through it.
+                sent through it. The connection is created immediately; the external
+                node does not need to accept it.
               </Callout.Text>
             </Callout.Root>
 
@@ -459,7 +466,8 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
           </>
         )}
 
-        {/* Optional Message */}
+        {/* Optional Message (not applicable to external nodes, which cannot receive it) */}
+        {!isExternalTarget && (
         <Form.Field name="message" className="form-field">
           <Box style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
             <Form.Label className="field-label" style={{ margin: 0 }}>
@@ -488,6 +496,7 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
             />
           </Form.Control>
         </Form.Field>
+        )}
 
         <Flex justify="end" gap="3" mt="6">
           {status !== "success" && (
@@ -506,7 +515,11 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
                   disabled={creating || availableNodes.length === 0}
                 >
                   {creating && <Spinner loading />}
-                  {creating ? "Creating..." : "Create Invitation"}
+                  {creating
+                    ? "Creating..."
+                    : isExternalTarget
+                      ? "Create Connection"
+                      : "Create Invitation"}
                 </Button>
               </Form.Submit>
             </>
@@ -521,7 +534,11 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
           </Callout.Icon>
           <Callout.Text>
             <Box style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              {targetNodeSelectValue?.startsWith("net:") || lockedTargetNodeId ? (
+              {isExternalTarget ? (
+                <span>
+                  Connection to <strong>{lockedTargetNodeName ?? selectedTargetNode?.name}</strong> created.
+                </span>
+              ) : targetNodeSelectValue?.startsWith("net:") || lockedTargetNodeId ? (
                 <span>
                   Your connection invitation has been sent to <strong>{lockedTargetNodeName ?? targetNode?.name}</strong>.
                   The organization will be notified and you will receive an email confirmation once they accept.
@@ -532,7 +549,7 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
                 </span>
               )}
               <Box style={{ display: "flex", gap: "8px" }}>
-                {!targetNodeSelectValue?.startsWith("net:") && !lockedTargetNodeId && targetNode && (
+                {!isExternalTarget && !targetNodeSelectValue?.startsWith("net:") && !lockedTargetNodeId && targetNode && (
                   <Button size="2" variant="soft" color="green" onClick={() => { onCancel?.(); navigate(`/nodes/${targetNode?.id}`); }}>
                     Go to {targetNode?.name}
                   </Button>
@@ -552,7 +569,10 @@ const CreateNodeConnectionForm: React.FC<CreateNodeConnectionFormProps> = ({
             <ExclamationTriangleIcon />
           </Callout.Icon>
           <Callout.Text>
-            {errorMessage || "Error creating invitation, please try again."}
+            {errorMessage ||
+              (isExternalTarget
+                ? "Error creating connection, please try again."
+                : "Error creating invitation, please try again.")}
           </Callout.Text>
         </Callout.Root>
       )}
