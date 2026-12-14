@@ -78,6 +78,10 @@ const NodeDashboardPage: React.FC = () => {
   const { profileData } = useAuth();
   const confirm = useConfirm();
 
+  // External nodes are only PACT-conformant API endpoints: their footprints are
+  // not accessible and requests must be handled on the remote platform.
+  const isExternalNode = nodeData?.type === "external";
+
   const copyToClipboard = useCallback(async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -545,7 +549,7 @@ const NodeDashboardPage: React.FC = () => {
     }
   };
 
-  const pcfRequestColumns: Column<PcfRequest>[] = [
+  const allPcfRequestColumns: Column<PcfRequest>[] = [
     {
       key: "direction",
       header: "Direction",
@@ -630,6 +634,11 @@ const NodeDashboardPage: React.FC = () => {
     },
   ];
 
+  // Requests of external nodes are read-only: only their state is shown.
+  const pcfRequestColumns = isExternalNode
+    ? allPcfRequestColumns.filter((c) => c.key !== "fulfillable" && c.key !== "actions")
+    : allPcfRequestColumns;
+
   const logColumns: Column<ActivityLog>[] = [
     {
       key: "path",
@@ -703,12 +712,16 @@ const NodeDashboardPage: React.FC = () => {
               <DropdownMenu.Item onSelect={() => setPanel({ mode: "createConnection" })}>
                 <PlusIcon /> Create Connection
               </DropdownMenu.Item>
-              <DropdownMenu.Item onSelect={() => setPanel({ mode: "requestPcf" })}>
-                <PlusIcon /> Request Footprint
-              </DropdownMenu.Item>
-              <DropdownMenu.Item onSelect={() => setPanel({ mode: "importPcf" })}>
-                <UploadIcon /> Import Footprints
-              </DropdownMenu.Item>
+              {!isExternalNode && (
+                <>
+                  <DropdownMenu.Item onSelect={() => setPanel({ mode: "requestPcf" })}>
+                    <PlusIcon /> Request Footprint
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item onSelect={() => setPanel({ mode: "importPcf" })}>
+                    <UploadIcon /> Import Footprints
+                  </DropdownMenu.Item>
+                </>
+              )}
               <DropdownMenu.Separator />
               <DropdownMenu.Item color="red" disabled={deleting} onSelect={handleDelete}>
                 <TrashIcon /> Delete Node
@@ -788,36 +801,39 @@ const NodeDashboardPage: React.FC = () => {
 
           <Separator size="4" my="4" />
 
-          {/* Footprints Section */}
-          <section className="node-dashboard-section">
-            <Flex mb="3" gap="2">
-              <Box flexGrow="1">
-                <Heading size="4">Footprints</Heading>
-              </Box>
-              <Button variant="soft" onClick={() => setPanel({ mode: "importPcf" })}>
-                <UploadIcon /> Import
-              </Button>
-              <Button onClick={() => navigate(`/nodes/${nodeId}/footprints/new`)}>
-                <PlusIcon /> Add Footprint
-              </Button>
-            </Flex>
-            <PaginatedDataTable<Footprint>
-              key={`footprints-${nodeId}`}
-              isSearchable={false}
-              fetchData={fetchFootprints}
-              columns={footprintColumns}
-              idColumnName="id"
-              defaultPageSize={10}
-              refreshTrigger={refreshTrigger}
-              emptyState={{
-                title: "No PCF records found",
-                description: "Product Carbon Footprint records for this node will appear here.",
-              }}
-              onRowClick={(footprint) => navigate(`/nodes/${nodeId}/footprints/${footprint.id}`)}
-            />
-          </section>
-
-          <Separator size="4" my="4" />
+          {!isExternalNode && (
+            <>
+            {/* Footprints Section */}
+            <section className="node-dashboard-section">
+              <Flex mb="3" gap="2">
+                <Box flexGrow="1">
+                  <Heading size="4">Footprints</Heading>
+                </Box>
+                <Button variant="soft" onClick={() => setPanel({ mode: "importPcf" })}>
+                  <UploadIcon /> Import
+                </Button>
+                <Button onClick={() => navigate(`/nodes/${nodeId}/footprints/new`)}>
+                  <PlusIcon /> Add Footprint
+                </Button>
+              </Flex>
+              <PaginatedDataTable<Footprint>
+                key={`footprints-${nodeId}`}
+                isSearchable={false}
+                fetchData={fetchFootprints}
+                columns={footprintColumns}
+                idColumnName="id"
+                defaultPageSize={10}
+                refreshTrigger={refreshTrigger}
+                emptyState={{
+                  title: "No PCF records found",
+                  description: "Product Carbon Footprint records for this node will appear here.",
+                }}
+                onRowClick={(footprint) => navigate(`/nodes/${nodeId}/footprints/${footprint.id}`)}
+              />
+            </section>
+            <Separator size="4" my="4" />
+            </>
+          )}
 
           {/* Footprint Requests Section */}
           <section className="node-dashboard-section">
@@ -825,9 +841,11 @@ const NodeDashboardPage: React.FC = () => {
               <Box flexGrow="1">
                 <Heading size="4">Footprint Requests</Heading>
               </Box>
-              <Button onClick={() => setPanel({ mode: "requestPcf" })}>
-                <PlusIcon /> Request Footprint
-              </Button>
+              {!isExternalNode && (
+                <Button onClick={() => setPanel({ mode: "requestPcf" })}>
+                  <PlusIcon /> Request Footprint
+                </Button>
+              )}
             </Flex>
             <PaginatedDataTable<PcfRequest>
               key={`pcf-requests-${nodeId}`}
