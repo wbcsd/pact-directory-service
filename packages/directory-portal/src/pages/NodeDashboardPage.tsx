@@ -427,9 +427,9 @@ const NodeDashboardPage: React.FC = () => {
           : (row.fromNodeName ?? `Node #${row.fromNodeId}`);
         const otherOrgId = isOutgoing ? row.targetNodeOrganizationId : row.fromNodeOrganizationId;
         const otherOrgName = isOutgoing ? row.targetNodeOrganizationName : row.fromNodeOrganizationName;
-        const isExternal = otherOrgId !== undefined && otherOrgId !== profileData?.organizationId;
+        const isOutsideOrg = otherOrgId !== undefined && otherOrgId !== profileData?.organizationId;
         const isRoot = profileData?.role === "root";
-        const canNavigate = !isExternal || isRoot;
+        const canNavigate = !isOutsideOrg || isRoot;
         return (
           <Flex align="center" gap="2">
             {canNavigate
@@ -439,7 +439,7 @@ const NodeDashboardPage: React.FC = () => {
             <Badge size="1" color="gray" variant="soft">
               {isOutgoing ? "Outgoing" : "Incoming"}
             </Badge>
-            {isExternal && otherOrgName && (
+            {isOutsideOrg && otherOrgName && (
               <Badge size="1" color="blue" variant="soft">{otherOrgName}</Badge>
             )}
           </Flex>
